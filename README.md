@@ -65,3 +65,4 @@ http://127.0.0.1:8000/app/index.html
 ```
 http://127.0.0.1:8000/docs
 ```
+# nexus_final_app
