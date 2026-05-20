@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Nexus · Welcome</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{background:#0a0a0f;color:#e8e8f0;font-family:'DM Sans',sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;overflow:hidden}
+    body::before,body::after{content:'';position:fixed;border-radius:50%;filter:blur(100px);opacity:.15;z-index:0;animation:blob 10s ease-in-out infinite alternate}
+    body::before{width:600px;height:600px;background:#6c63ff;top:-150px;left:-150px}
+    body::after{width:500px;height:500px;background:#ff6584;bottom:-100px;right:-100px;animation-delay:-5s}
+    @keyframes blob{from{transform:scale(1)}to{transform:scale(1.15) translate(30px,20px)}}
+    .wrap{position:relative;z-index:1;text-align:center;animation:up .7s cubic-bezier(.22,1,.36,1) both}
+    @keyframes up{from{opacity:0;transform:translateY(32px)}to{opacity:1;transform:translateY(0)}}
+    .logo{font-family:'Syne',sans-serif;font-size:52px;font-weight:800;letter-spacing:-2px;margin-bottom:8px}
+    .logo span{color:#6c63ff}
+    .tagline{color:#6b6b80;font-size:16px;margin-bottom:52px}
+    .cards{display:flex;gap:20px;justify-content:center}
+    .card{
+      background:#111118;border:1px solid #1e1e2e;border-radius:24px;
+      padding:40px 36px;width:220px;cursor:pointer;text-decoration:none;color:#e8e8f0;
+      transition:transform .2s,box-shadow .2s,border-color .2s;
+      display:flex;flex-direction:column;align-items:center;gap:16px;
+    }
+    .card:hover{transform:translateY(-6px);box-shadow:0 24px 60px rgba(0,0,0,.5);border-color:#6c63ff}
+    .card .icon{font-size:44px;line-height:1}
+    .card h3{font-family:'Syne',sans-serif;font-size:18px;font-weight:700}
+    .card p{font-size:13px;color:#6b6b80;text-align:center;line-height:1.5}
+    .card.admin .icon-bg{background:rgba(108,99,255,.15);border-radius:16px;padding:14px}
+    .card.user  .icon-bg{background:rgba(46,204,113,.1);border-radius:16px;padding:14px}
+    .badge{font-size:11px;padding:4px 12px;border-radius:20px;font-weight:600;margin-top:4px}
+    .admin .badge{background:rgba(108,99,255,.2);color:#6c63ff}
+    .user  .badge{background:rgba(46,204,113,.15);color:#2ecc71}
+    .hint{margin-top:36px;font-size:13px;color:#6b6b80}
+    .hint b{color:#e8e8f0}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="logo">NEX<span>US</span></div>
+  <p class="tagline">Role-based access control system — choose your login</p>
+
+  <div class="cards">
+    <a href="/app/admin.html" class="card admin">
+      <div class="icon-bg"><span class="icon">⚡</span></div>
+      <h3>Admin Login</h3>
+      <p>Full CRUD access, user management, dashboard</p>
+      <span class="badge">ADMIN</span>
+    </a>
+    <a href="/app/user.html" class="card user">
+      <div class="icon-bg"><span class="icon">👤</span></div>
+      <h3>User Login</h3>
+      <p>View and update your own profile</p>
+      <span class="badge">USER</span>
+    </a>
+  </div>
+
+  <p class="hint">Default admin → <b>admin</b> / <b>admin123</b></p>
+</div>
+</body>
+</html>

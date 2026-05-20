@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Nexus · Admin Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    /* ── Reset & Base ─────────────────────────────────────── */
+    *{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --bg:#0a0a0f; --panel:#111118; --panel2:#13131c; --border:#1e1e2e;
+      --accent:#6c63ff; --accent2:#ff6584; --green:#2ecc71; --warn:#f39c12;
+      --text:#e8e8f0; --muted:#6b6b80; --input:#16161f;
+      --red:#ff4757; --sidebar-w:240px;
+    }
+    body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;display:flex;min-height:100vh}
+
+    /* ── Sidebar ──────────────────────────────────────────── */
+    .sidebar{
+      position:fixed;top:0;left:0;width:var(--sidebar-w);height:100vh;
+      background:var(--panel);border-right:1px solid var(--border);
+      display:flex;flex-direction:column;z-index:100;
+    }
+    .sidebar-logo{
+      padding:24px;border-bottom:1px solid var(--border);
+      font-family:'Syne',sans-serif;font-size:20px;font-weight:800;
+    }
+    .sidebar-logo span{color:var(--accent)}
+    .sidebar-logo small{display:block;font-size:10px;font-weight:400;color:var(--warn);margin-top:3px;letter-spacing:.6px}
+    .nav{flex:1;padding:16px 0}
+    .nav-item{
+      display:flex;align-items:center;gap:12px;padding:12px 24px;
+      font-size:14px;font-weight:500;color:var(--muted);cursor:pointer;
+      border-left:3px solid transparent;transition:all .2s;
+    }
+    .nav-item:hover{background:rgba(108,99,255,.08);color:var(--text)}
+    .nav-item.active{background:rgba(108,99,255,.12);color:var(--accent);border-left-color:var(--accent)}
+    .nav-item .ic{width:20px;text-align:center;font-size:16px}
+    .sidebar-user{
+      padding:16px 20px;border-top:1px solid var(--border);
+      display:flex;align-items:center;gap:12px;
+    }
+    .avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:800;font-size:15px;color:#fff;flex-shrink:0}
+    .u-info{flex:1;overflow:hidden}
+    .u-info strong{font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .u-info small{font-size:11px;color:var(--muted)}
+    .logout-icon{font-size:18px;cursor:pointer;color:var(--muted);transition:color .2s;flex-shrink:0}
+    .logout-icon:hover{color:var(--accent2)}
+
+    /* ── Main ─────────────────────────────────────────────── */
+    .main{margin-left:var(--sidebar-w);flex:1;display:flex;flex-direction:column}
+    .topbar{
+      background:var(--panel);border-bottom:1px solid var(--border);
+      padding:16px 32px;display:flex;align-items:center;justify-content:space-between;
+      position:sticky;top:0;z-index:50;
+    }
+    .topbar h2{font-family:'Syne',sans-serif;font-size:18px;font-weight:700}
+    .topbar-right{display:flex;align-items:center;gap:12px}
+    .search{background:var(--input);border:1.5px solid var(--border);border-radius:9px;padding:9px 14px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;outline:none;width:220px;transition:border-color .25s}
+    .search:focus{border-color:var(--accent)}
+    .search::placeholder{color:var(--muted)}
+    .refresh-btn{background:transparent;border:1.5px solid var(--border);color:var(--muted);border-radius:9px;padding:8px 14px;font-size:13px;cursor:pointer;transition:all .2s}
+    .refresh-btn:hover{border-color:var(--accent);color:var(--accent)}
+
+    .content{padding:28px 32px;flex:1}
+
+    /* ── Pages ────────────────────────────────────────────── */
+    .page{display:none}
+    .page.active{display:block;animation:fadeIn .3s ease}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+    .page-title{margin-bottom:24px}
+    .page-title h1{font-family:'Syne',sans-serif;font-size:22px;font-weight:800}
+    .page-title p{color:var(--muted);font-size:14px;margin-top:3px}
+
+    /* ── Stat Cards ───────────────────────────────────────── */
+    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px}
+    .stat{
+      background:var(--panel);border:1px solid var(--border);border-radius:16px;
+      padding:22px;position:relative;overflow:hidden;
+    }
+    .stat::before{content:'';position:absolute;top:-20px;right:-20px;width:80px;height:80px;border-radius:50%;opacity:.12}
+    .stat.blue::before{background:var(--accent)}
+    .stat.pink::before{background:var(--accent2)}
+    .stat.green::before{background:var(--green)}
+    .stat-label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin-bottom:8px}
+    .stat-value{font-family:'Syne',sans-serif;font-size:36px;font-weight:800;line-height:1}
+    .stat.blue  .stat-value{color:var(--accent)}
+    .stat.pink  .stat-value{color:var(--accent2)}
+    .stat.green .stat-value{color:var(--green)}
+    .stat-icon{position:absolute;right:20px;top:50%;transform:translateY(-50%);font-size:28px;opacity:.35}
+
+    /* ── Panels ───────────────────────────────────────────── */
+    .panel{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:24px;margin-bottom:20px}
+    .panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+    .panel-head h3{font-family:'Syne',sans-serif;font-size:15px;font-weight:700}
+    .chart-wrap{position:relative;height:220px}
+
+    /* ── Form ─────────────────────────────────────────────── */
+    .form-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;align-items:end}
+    .field{display:flex;flex-direction:column;gap:6px}
+    label{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.7px}
+    input,select{background:var(--input);border:1.5px solid var(--border);border-radius:9px;padding:10px 13px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;outline:none;transition:border-color .25s}
+    input:focus,select:focus{border-color:var(--accent)}
+    input::placeholder{color:var(--muted)}
+    select option{background:var(--panel)}
+
+    /* ── Buttons ──────────────────────────────────────────── */
+    .btn{background:var(--accent);color:#fff;border:none;border-radius:9px;padding:10px 18px;font-family:'Syne',sans-serif;font-size:13px;font-weight:700;cursor:pointer;transition:transform .15s,box-shadow .15s;white-space:nowrap}
+    .btn:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(108,99,255,.3)}
+    .btn.danger{background:var(--red)}
+    .btn.warn  {background:var(--warn)}
+    .btn.sm    {padding:7px 12px;font-size:12px}
+    .btn.ghost {background:transparent;border:1.5px solid var(--border);color:var(--muted)}
+    .btn.ghost:hover{border-color:var(--accent);color:var(--accent);box-shadow:none}
+
+    /* ── Table ────────────────────────────────────────────── */
+    .table-wrap{overflow-x:auto}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th{padding:10px 14px;text-align:left;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;border-bottom:1px solid var(--border)}
+    td{padding:13px 14px;border-bottom:1px solid rgba(255,255,255,.04);vertical-align:middle}
+    tr:hover td{background:rgba(108,99,255,.04)}
+    .id-chip{background:var(--input);border:1px solid var(--border);border-radius:6px;padding:2px 8px;font-size:11px;color:var(--muted);font-family:'Syne',sans-serif}
+    .role-badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600}
+    .role-badge.admin{background:rgba(108,99,255,.2);color:var(--accent)}
+    .role-badge.user {background:rgba(46,204,113,.15);color:var(--green)}
+    .actions{display:flex;gap:8px}
+    .empty td{text-align:center;color:var(--muted);padding:32px;font-size:14px}
+
+    /* ── Toast ────────────────────────────────────────────── */
+    .toast{display:none;padding:12px 16px;border-radius:10px;font-size:13px;font-weight:500;margin-bottom:16px}
+    .toast.success{background:rgba(46,204,113,.12);border:1px solid rgba(46,204,113,.3);color:var(--green)}
+    .toast.error  {background:rgba(255,71,87,.12); border:1px solid rgba(255,71,87,.3); color:var(--red)}
+    .toast.show   {display:block;animation:fadeIn .3s ease}
+
+    /* ── Modal ────────────────────────────────────────────── */
+    .overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:200;align-items:center;justify-content:center;backdrop-filter:blur(5px)}
+    .overlay.show{display:flex}
+    .modal{background:var(--panel);border:1px solid var(--border);border-radius:20px;padding:36px;width:420px;animation:fadeIn .3s ease}
+    .modal h3{font-family:'Syne',sans-serif;font-size:18px;font-weight:700;margin-bottom:20px}
+    .modal .field{margin-bottom:14px}
+    .modal-btns{display:flex;gap:10px;margin-top:16px}
+    .modal-btns .btn{flex:1}
+  </style>
+</head>
+<body>
+
+<!-- ── SIDEBAR ──────────────────────────────────────────────── -->
+<div class="sidebar">
+  <div class="sidebar-logo">
+    NEX<span>US</span>
+    <small>⚡ ADMIN PANEL</small>
+  </div>
+  <nav class="nav">
+    <div class="nav-item active" onclick="showPage('dashboard',this)">
+      <span class="ic">📊</span> Dashboard
+    </div>
+    <div class="nav-item" onclick="showPage('users',this)">
+      <span class="ic">👥</span> All Users
+    </div>
+    <div class="nav-item" onclick="showPage('create',this)">
+      <span class="ic">➕</span> Create User
+    </div>
+    <div class="nav-item" onclick="showPage('search',this)">
+      <span class="ic">🔍</span> Search User
+    </div>
+  </nav>
+  <div class="sidebar-user">
+    <div class="avatar" id="sideAvatar">A</div>
+    <div class="u-info">
+      <strong id="sideName">Admin</strong>
+      <small>Administrator</small>
+    </div>
+    <span class="logout-icon" onclick="logout()" title="Logout">🚪</span>
+  </div>
+</div>
+
+<!-- ── MAIN ─────────────────────────────────────────────────── -->
+<div class="main">
+  <div class="topbar">
+    <h2 id="topbarTitle">Dashboard</h2>
+    <div class="topbar-right">
+      <input class="search" type="text" placeholder="🔍 Search users…" oninput="filterTable(this.value)"/>
+      <button class="refresh-btn" onclick="loadAll()">↻ Refresh</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ── DASHBOARD PAGE ──────────────────────────────────── -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-title">
+        <h1>Welcome back, <span id="adminName">Admin</span> 👋</h1>
+        <p>Here's your system overview</p>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats">
+        <div class="stat green">
+          <div class="stat-label">Total Users</div>
+          <div class="stat-value" id="st-total">—</div>
+          <span class="stat-icon">👤</span>
+        </div>
+        <div class="stat blue">
+          <div class="stat-label">Regular Users</div>
+          <div class="stat-value" id="st-users">—</div>
+          <span class="stat-icon">👥</span>
+        </div>
+        <div class="stat pink">
+          <div class="stat-label">Admins</div>
+          <div class="stat-value" id="st-admins">—</div>
+          <span class="stat-icon">⚡</span>
+        </div>
+      </div>
+
+      <!-- Chart -->
+      <div class="panel">
+        <div class="panel-head">
+          <h3>📈 User Distribution</h3>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="myChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Recent Users Table -->
+      <div class="panel">
+        <div class="panel-head">
+          <h3>🕐 Recent Users</h3>
+          <button class="btn ghost sm" onclick="showPage('users', document.querySelectorAll('.nav-item')[1])">View All →</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>Username</th><th>Email</th><th>Role</th></tr></thead>
+            <tbody id="recentTable"><tr class="empty"><td colspan="4">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── USERS PAGE ───────────────────────────────────────── -->
+    <div class="page" id="page-users">
+      <div class="page-title">
+        <h1>Manage Accounts</h1>
+        <p>Regular users and administrators are listed separately</p>
+      </div>
+      <div class="toast" id="usersToast"></div>
+
+      <!-- ── Regular Users Table ──────────────────────────── -->
+      <div class="panel" style="margin-bottom:28px">
+        <div class="panel-head">
+          <h3>👤 Regular Users &nbsp;<span id="userCount" style="color:var(--green);font-family:'Syne',sans-serif">0</span></h3>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>ID</th><th>Username</th><th>Email</th><th>Role</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="usersTable">
+              <tr class="empty"><td colspan="5">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ── Admins Table ──────────────────────────────────── -->
+      <div class="panel">
+        <div class="panel-head">
+          <h3>⚡ Administrators &nbsp;<span id="adminCount" style="color:var(--accent);font-family:'Syne',sans-serif">0</span></h3>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>ID</th><th>Username</th><th>Email</th><th>Role</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="adminsTable">
+              <tr class="empty"><td colspan="5">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── CREATE USER PAGE ─────────────────────────────────── -->
+    <div class="page" id="page-create">
+      <div class="page-title">
+        <h1>Create User</h1>
+        <p>Add a new user to the system</p>
+      </div>
+      <div class="panel" style="max-width:580px">
+        <div class="toast" id="createToast"></div>
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <div class="field"><label>Username</label>
+            <input type="text" id="c-user" placeholder="Enter username"/></div>
+          <div class="field"><label>Email</label>
+            <input type="email" id="c-email" placeholder="user@example.com"/></div>
+          <div class="field"><label>Password</label>
+            <input type="password" id="c-pass" placeholder="Min 6 characters"/></div>
+          <div class="field"><label>Role</label>
+            <select id="c-role">
+              <option value="user">User</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+          <button class="btn" onclick="createUser()" style="padding:13px">➕ Create User</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SEARCH PAGE ──────────────────────────────────────── -->
+    <div class="page" id="page-search">
+      <div class="page-title"><h1>Search User</h1><p>Look up a user by ID</p></div>
+      <div class="panel" style="max-width:480px">
+        <div class="toast" id="searchToast"></div>
+        <div style="display:flex;gap:12px;align-items:flex-end;margin-bottom:16px">
+          <div class="field" style="flex:1"><label>User ID</label>
+            <input type="number" id="s-id" placeholder="e.g. 1"/></div>
+          <button class="btn" onclick="searchUser()">Search</button>
+        </div>
+        <div id="searchResult" style="display:none;background:var(--input);border:1px solid var(--border);border-radius:12px;padding:18px;font-size:14px;line-height:2;"></div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<!-- ── EDIT MODAL ───────────────────────────────────────────── -->
+<div class="overlay" id="editModal">
+  <div class="modal">
+    <h3>✏️ Edit User <span id="editId" style="color:var(--accent)"></span></h3>
+    <div class="toast" id="editToast"></div>
+    <div class="field"><label>New Username (optional)</label>
+      <input type="text" id="e-user" placeholder="Leave blank to keep"/></div>
+    <div class="field"><label>New Email (optional)</label>
+      <input type="email" id="e-email" placeholder="Leave blank to keep"/></div>
+    <div class="field"><label>New Password (optional)</label>
+      <input type="password" id="e-pass" placeholder="Leave blank to keep"/></div>
+    <div class="field"><label>Role (optional)</label>
+      <select id="e-role">
+        <option value="">— keep current role —</option>
+        <option value="user">👤 user</option>
+        <option value="admin">⚡ admin</option>
+      </select></div>
+    <div class="modal-btns">
+      <button class="btn warn" onclick="saveEdit()">Save Changes</button>
+      <button class="btn ghost" onclick="closeModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script src="/static/session.js"></script>
+<script>
+/* ── Config ──────────────────────────────────────────────────── */
+const API = "http://127.0.0.1:8000";
+let editId   = null;
+let chart    = null;
+let allUsers = [];
+
+/* ── Guard: redirect if not admin ─────────────────────────────── */
+const user = Session.guard('admin', '/app/admin.html');
+if (!user) { throw ''; }
+
+/* ── Init UI with cookie data ─────────────────────────────────── */
+document.getElementById('sideAvatar').textContent = (user.username||'A')[0].toUpperCase();
+document.getElementById('sideName').textContent   = user.username || 'Admin';
+document.getElementById('adminName').textContent  = user.username || 'Admin';
+
+/* ── Toast helper ─────────────────────────────────────────────── */
+function toast(id, msg, type) {
+  const t = document.getElementById(id);
+  t.textContent = msg; t.className = `toast ${type} show`;
+  setTimeout(() => t.classList.remove('show'), 4000);
+}
+
+/* ── Page navigation ──────────────────────────────────────────── */
+function showPage(name, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  if (el) el.classList.add('active');
+  const titles = { dashboard:'Dashboard', users:'Manage Accounts', create:'Create User', search:'Search User' };
+  document.getElementById('topbarTitle').textContent = titles[name] || name;
+  if (name === 'users' || name === 'dashboard') loadAll();
+}
+
+/* ── Logout ───────────────────────────────────────────────────── */
+function logout() {
+  Session.clear();
+  window.location.href = '/app/admin.html';
+}
+
+/* ── Load stats and users ─────────────────────────────────────── */
+async function loadAll() {
+  await loadStats();
+  await loadUsers();
+}
+
+async function loadStats() {
+  try {
+    const res  = await fetch(`${API}/admin/stats`, { headers: Session.authHeaders() });
+    if (res.status === 401 || res.status === 403) { logout(); return; }
+    const data = await res.json();
+
+    document.getElementById('st-total').textContent  = data.total_users;
+    document.getElementById('st-users').textContent  = data.user_count;
+    document.getElementById('st-admins').textContent = data.admin_count;
+
+    // Draw/update Chart.js bar chart
+    drawChart(data.user_count, data.admin_count);
+  } catch(err) { console.error('Stats error:', err); }
+}
+
+function drawChart(users, admins) {
+  const ctx = document.getElementById('myChart').getContext('2d');
+  if (chart) chart.destroy(); // destroy old chart before redrawing
+
+  chart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['Regular Users', 'Admins'],
+      datasets: [{
+        label: 'Count',
+        data: [users, admins],
+        backgroundColor: ['rgba(46,204,113,0.7)', 'rgba(108,99,255,0.7)'],
+        borderColor:     ['#2ecc71', '#6c63ff'],
+        borderWidth: 2,
+        borderRadius: 8,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { color: '#1e1e2e' }, ticks: { color: '#6b6b80' } },
+        y: {
+          grid: { color: '#1e1e2e' },
+          ticks: { color: '#6b6b80', stepSize: 1 },
+          beginAtZero: true
+        }
+      }
+    }
+  });
+}
+
+async function loadUsers() {
+  try {
+    // Fetch all users (for recent table + search cache)
+    const resAll = await fetch(`${API}/admin/users`, { headers: Session.authHeaders() });
+    if (resAll.status === 401) { logout(); return; }
+    const dataAll = await resAll.json();
+    allUsers = dataAll.users || [];
+
+    // Fetch regular users only
+    const resU = await fetch(`${API}/admin/users-only`, { headers: Session.authHeaders() });
+    const dataU = await resU.json();
+    const regularUsers = dataU.users || [];
+
+    // Fetch admins only
+    const resA = await fetch(`${API}/admin/admins-only`, { headers: Session.authHeaders() });
+    const dataA = await resA.json();
+    const adminUsers = dataA.users || [];
+
+    // Update counts
+    document.getElementById('userCount').textContent  = regularUsers.length;
+    document.getElementById('adminCount').textContent = adminUsers.length;
+
+    // Render both tables
+    renderTable(regularUsers, 'usersTable',  'No regular users found');
+    renderTable(adminUsers,   'adminsTable', 'No admins found');
+
+    // Recent users (last 5 regular users only) in dashboard
+    const recent = [...regularUsers].slice(-5).reverse();
+    document.getElementById('recentTable').innerHTML = recent.length
+      ? recent.map(u => `
+        <tr>
+          <td><span class="id-chip">#${u.id}</span></td>
+          <td><b>${u.username}</b></td>
+          <td style="color:var(--muted)">${u.email}</td>
+          <td><span class="role-badge ${u.role}">${u.role}</span></td>
+        </tr>`).join('')
+      : '<tr class="empty"><td colspan="4">No users yet</td></tr>';
+  } catch(err) { console.error('Load error:', err); }
+}
+
+function renderTable(users, tbodyId, emptyMsg = 'No records found') {
+  const tbody = document.getElementById(tbodyId);
+  if (!tbody) return;
+  if (!users.length) {
+    tbody.innerHTML = `<tr class="empty"><td colspan="5">${emptyMsg}</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = users.map(u => `
+    <tr>
+      <td><span class="id-chip">#${u.id}</span></td>
+      <td><b>${u.username}</b></td>
+      <td style="color:var(--muted)">${u.email}</td>
+      <td><span class="role-badge ${u.role}">${u.role}</span></td>
+      <td><div class="actions">
+        <button class="btn warn sm" onclick="openEdit(${u.id},'${u.role}')">✏️ Edit</button>
+        <button class="btn danger sm" onclick="deleteUser(${u.id},'${u.username}')">🗑</button>
+      </div></td>
+    </tr>`).join('');
+}
+
+/* ── Search filter (filters both tables) ─────────────────────── */
+function filterTable(query) {
+  const q = query.toLowerCase();
+  const filteredUsers  = allUsers.filter(u => u.role === 'user'  && (u.username.toLowerCase().includes(q) || u.email.toLowerCase().includes(q)));
+  const filteredAdmins = allUsers.filter(u => u.role === 'admin' && (u.username.toLowerCase().includes(q) || u.email.toLowerCase().includes(q)));
+  renderTable(filteredUsers,  'usersTable',  'No matching users');
+  renderTable(filteredAdmins, 'adminsTable', 'No matching admins');
+}
+
+/* ── CREATE USER ──────────────────────────────────────────────── */
+async function createUser() {
+  const username = document.getElementById('c-user').value.trim();
+  const email    = document.getElementById('c-email').value.trim();
+  const password = document.getElementById('c-pass').value.trim();
+  const role     = document.getElementById('c-role').value;
+
+  if (!username || !email || !password)
+    return toast('createToast', '❌ All fields are required', 'error');
+
+  try {
+    const res  = await fetch(`${API}/admin/users`, {
+      method: 'POST', headers: Session.authHeaders(),
+      body: JSON.stringify({ username, email, password, role })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail);
+
+    toast('createToast', `✅ User "${data.user.username}" created!`, 'success');
+    // Clear form
+    document.getElementById('c-user').value  = '';
+    document.getElementById('c-email').value = '';
+    document.getElementById('c-pass').value  = '';
+    document.getElementById('c-role').value  = 'user';
+  } catch(err) { toast('createToast', '❌ ' + err.message, 'error'); }
+}
+
+/* ── SEARCH USER BY ID ────────────────────────────────────────── */
+async function searchUser() {
+  const id  = document.getElementById('s-id').value;
+  const box = document.getElementById('searchResult');
+  if (!id) return toast('searchToast', '❌ Please enter an ID', 'error');
+
+  try {
+    const res  = await fetch(`${API}/admin/users/${id}`, { headers: Session.authHeaders() });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail);
+
+    box.style.display = 'block';
+    box.innerHTML = `
+      <div style="display:flex;align-items:center;gap:16px;margin-bottom:16px">
+        <div style="width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:800;font-size:20px;color:#fff;flex-shrink:0">${data.username[0].toUpperCase()}</div>
+        <div>
+          <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:16px">${data.username}</div>
+          <div style="color:var(--muted);font-size:13px">${data.email}</div>
+        </div>
+        <span class="role-badge ${data.role}" style="margin-left:auto">${data.role}</span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px">
+        <div style="background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:12px">
+          <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin-bottom:4px">User ID</div>
+          <div style="font-size:14px;font-weight:500">#${data.id}</div>
+        </div>
+        <div style="background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:12px">
+          <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin-bottom:4px">Role</div>
+          <div style="font-size:14px;font-weight:500">${data.role}</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px">
+        <button class="btn warn sm" onclick="openEdit(${data.id},'${data.role}')">✏️ Edit User</button>
+        <button class="btn danger sm" onclick="deleteUser(${data.id},'${data.username}');document.getElementById('searchResult').style.display='none';">🗑️ Delete User</button>
+      </div>
+    `;
+  } catch(err) {
+    box.style.display = 'none';
+    toast('searchToast', '❌ ' + err.message, 'error');
+  }
+}
+
+/* ── EDIT USER ────────────────────────────────────────────────── */
+function openEdit(id, currentRole) {
+  editId = id;
+  document.getElementById('editId').textContent = '#' + id;
+  document.getElementById('e-user').value  = '';
+  document.getElementById('e-email').value = '';
+  document.getElementById('e-pass').value  = '';
+  document.getElementById('e-role').value  = '';
+  // Pre-select current role so admin sees where they're starting from
+  if (currentRole) document.getElementById('e-role').value = currentRole;
+  document.getElementById('editModal').classList.add('show');
+}
+function closeModal() {
+  document.getElementById('editModal').classList.remove('show');
+}
+async function saveEdit() {
+  const body = {};
+  const u = document.getElementById('e-user').value.trim();
+  const e = document.getElementById('e-email').value.trim();
+  const p = document.getElementById('e-pass').value.trim();
+  const r = document.getElementById('e-role').value;
+  if (u) body.username = u;
+  if (e) body.email    = e;
+  if (p) body.password = p;
+  if (r) body.role     = r;
+  if (!Object.keys(body).length)
+    return toast('editToast', '❌ Fill at least one field to update', 'error');
+
+  try {
+    const res  = await fetch(`${API}/admin/users/${editId}`, {
+      method: 'PUT', headers: Session.authHeaders(), body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail);
+    toast('editToast', `✅ User #${editId} updated!`, 'success');
+    setTimeout(() => { closeModal(); loadAll(); }, 1200);
+  } catch(err) { toast('editToast', '❌ ' + err.message, 'error'); }
+}
+
+/* ── DELETE USER ──────────────────────────────────────────────── */
+async function deleteUser(id, username) {
+  if (!confirm(`Delete user "${username}" (#${id})? This cannot be undone.`)) return;
+  try {
+    const res  = await fetch(`${API}/admin/users/${id}`, { method: 'DELETE', headers: Session.authHeaders() });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail);
+    toast('usersToast', `✅ User deleted!`, 'success');
+    loadAll();
+  } catch(err) { toast('usersToast', '❌ ' + err.message, 'error'); }
+}
+
+/* ── Initial load ─────────────────────────────────────────────── */
+loadAll();
+</script>
+</body>
+</html>

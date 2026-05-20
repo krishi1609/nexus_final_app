@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Nexus · My Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --bg:#0a0a0f; --panel:#111118; --border:#1e1e2e;
+      --accent:#2ecc71; --accent2:#6c63ff; --text:#e8e8f0; --muted:#6b6b80;
+      --input:#16161f; --red:#ff4757; --sidebar-w:220px;
+    }
+    body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;display:flex;min-height:100vh}
+
+    /* ── Sidebar ──────────────────────────────────────────── */
+    .sidebar{position:fixed;top:0;left:0;width:var(--sidebar-w);height:100vh;background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;z-index:100}
+    .sidebar-logo{padding:24px;border-bottom:1px solid var(--border);font-family:'Syne',sans-serif;font-size:20px;font-weight:800}
+    .sidebar-logo span{color:var(--accent)}
+    .sidebar-logo small{display:block;font-size:10px;font-weight:400;color:var(--muted);margin-top:3px;letter-spacing:.6px}
+    .nav{flex:1;padding:16px 0}
+    .nav-item{display:flex;align-items:center;gap:12px;padding:12px 24px;font-size:14px;font-weight:500;color:var(--muted);cursor:pointer;border-left:3px solid transparent;transition:all .2s}
+    .nav-item:hover{background:rgba(46,204,113,.07);color:var(--text)}
+    .nav-item.active{background:rgba(46,204,113,.1);color:var(--accent);border-left-color:var(--accent)}
+    .nav-item .ic{width:20px;text-align:center;font-size:16px}
+    .sidebar-user{padding:16px 20px;border-top:1px solid var(--border);display:flex;align-items:center;gap:12px}
+    .avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:800;font-size:15px;color:#fff;flex-shrink:0}
+    .u-info{flex:1;overflow:hidden}
+    .u-info strong{font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .u-info small{font-size:11px;color:var(--muted)}
+    .logout-icon{font-size:18px;cursor:pointer;color:var(--muted);transition:color .2s;flex-shrink:0}
+    .logout-icon:hover{color:var(--red)}
+
+    /* ── Main ─────────────────────────────────────────────── */
+    .main{margin-left:var(--sidebar-w);flex:1;display:flex;flex-direction:column}
+    .topbar{background:var(--panel);border-bottom:1px solid var(--border);padding:16px 32px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50}
+    .topbar h2{font-family:'Syne',sans-serif;font-size:18px;font-weight:700}
+    .content{padding:28px 32px;flex:1}
+
+    /* ── Pages ────────────────────────────────────────────── */
+    .page{display:none}
+    .page.active{display:block;animation:fadeIn .3s ease}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+    .page-title{margin-bottom:24px}
+    .page-title h1{font-family:'Syne',sans-serif;font-size:22px;font-weight:800}
+    .page-title p{color:var(--muted);font-size:14px;margin-top:3px}
+
+    /* ── Profile Card ─────────────────────────────────────── */
+    .profile-card{background:var(--panel);border:1px solid var(--border);border-radius:20px;padding:32px;display:flex;align-items:center;gap:24px;margin-bottom:20px}
+    .profile-avatar{width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:28px;font-weight:800;color:#fff;flex-shrink:0}
+    .profile-info h2{font-family:'Syne',sans-serif;font-size:22px;font-weight:800}
+    .profile-info p{color:var(--muted);font-size:14px;margin-top:4px}
+    .role-badge{display:inline-block;margin-top:10px;padding:4px 14px;border-radius:20px;font-size:12px;font-weight:600;background:rgba(46,204,113,.15);color:var(--accent)}
+
+    /* ── Info Grid ────────────────────────────────────────── */
+    .info-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px}
+    .info-item{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:18px}
+    .info-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin-bottom:6px}
+    .info-value{font-size:15px;font-weight:500}
+
+    /* ── Update Panel ─────────────────────────────────────── */
+    .panel{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:24px;margin-bottom:20px}
+    .panel h3{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;margin-bottom:20px}
+    .field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+    label{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.7px}
+    input{background:var(--input);border:1.5px solid var(--border);border-radius:9px;padding:12px 14px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;outline:none;transition:border-color .25s,box-shadow .25s}
+    input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(46,204,113,.1)}
+    input::placeholder{color:var(--muted)}
+
+    .btn{background:var(--accent);color:#0a0a0f;border:none;border-radius:9px;padding:13px 24px;font-family:'Syne',sans-serif;font-size:14px;font-weight:700;cursor:pointer;transition:transform .15s,box-shadow .15s}
+    .btn:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(46,204,113,.25)}
+    .btn:disabled{opacity:.6;cursor:not-allowed;transform:none}
+
+    .toast{display:none;padding:12px 16px;border-radius:10px;font-size:13px;font-weight:500;margin-bottom:16px}
+    .toast.success{background:rgba(46,204,113,.12);border:1px solid rgba(46,204,113,.3);color:var(--accent)}
+    .toast.error  {background:rgba(255,71,87,.12); border:1px solid rgba(255,71,87,.3); color:var(--red)}
+    .toast.show   {display:block;animation:fadeIn .3s ease}
+
+    .hint-box{background:rgba(108,99,255,.08);border:1px solid rgba(108,99,255,.2);border-radius:10px;padding:12px 14px;font-size:13px;color:var(--muted);margin-bottom:18px}
+    .hint-box b{color:var(--text)}
+
+    /* ── Danger Zone ──────────────────────────────────────── */
+    .danger-zone{background:rgba(255,71,87,.05);border:1px solid rgba(255,71,87,.25);border-radius:16px;padding:28px;max-width:520px}
+    .danger-zone h3{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:var(--red);margin-bottom:8px}
+    .danger-zone p{font-size:13px;color:var(--muted);margin-bottom:20px;line-height:1.6}
+    .danger-zone .confirm-label{font-size:13px;color:var(--text);margin-bottom:8px;display:block}
+    .danger-zone .confirm-label b{color:var(--red)}
+    .btn.danger{background:var(--red);color:#fff}
+    .btn.danger:hover{box-shadow:0 8px 20px rgba(255,71,87,.3)}
+    .btn.danger:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
+  </style>
+</head>
+<body>
+
+<!-- ── SIDEBAR ──────────────────────────────────────────────── -->
+<div class="sidebar">
+  <div class="sidebar-logo">NEX<span>US</span><small>👤 USER PORTAL</small></div>
+  <nav class="nav">
+    <div class="nav-item active" onclick="showPage('profile',this)">
+      <span class="ic">👤</span> My Profile
+    </div>
+    <div class="nav-item" onclick="showPage('edit',this)">
+      <span class="ic">✏️</span> Edit Profile
+    </div>
+    <div class="nav-item" onclick="showPage('delete',this)" style="margin-top:auto">
+      <span class="ic">🗑️</span> <span style="color:var(--red)">Delete Account</span>
+    </div>
+  </nav>
+  <div class="sidebar-user">
+    <div class="avatar" id="sideAvatar">U</div>
+    <div class="u-info">
+      <strong id="sideName">User</strong>
+      <small>Member</small>
+    </div>
+    <span class="logout-icon" onclick="logout()" title="Logout">🚪</span>
+  </div>
+</div>
+
+<!-- ── MAIN ─────────────────────────────────────────────────── -->
+<div class="main">
+  <div class="topbar">
+    <h2 id="topbarTitle">My Profile</h2>
+  </div>
+  <div class="content">
+
+    <!-- ── PROFILE PAGE ─────────────────────────────────────── -->
+    <div class="page active" id="page-profile">
+      <div class="page-title">
+        <h1>My Profile</h1>
+        <p>Your account details</p>
+      </div>
+
+      <div class="profile-card">
+        <div class="profile-avatar" id="bigAvatar">U</div>
+        <div class="profile-info">
+          <h2 id="pName">Loading…</h2>
+          <p  id="pEmail">—</p>
+          <span class="role-badge">👤 Regular User</span>
+        </div>
+      </div>
+
+      <div class="info-grid">
+        <div class="info-item">
+          <div class="info-label">User ID</div>
+          <div class="info-value" id="pId">—</div>
+        </div>
+        <div class="info-item">
+          <div class="info-label">Role</div>
+          <div class="info-value" id="pRole">—</div>
+        </div>
+        <div class="info-item">
+          <div class="info-label">Username</div>
+          <div class="info-value" id="pUsername">—</div>
+        </div>
+        <div class="info-item">
+          <div class="info-label">Email</div>
+          <div class="info-value" id="pEmailBox">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── EDIT PROFILE PAGE ─────────────────────────────────── -->
+    <div class="page" id="page-edit">
+      <div class="page-title">
+        <h1>Edit Profile</h1>
+        <p>Update your account information</p>
+      </div>
+      <div class="panel" style="max-width:520px">
+        <h3>✏️ Update Your Details</h3>
+        <div class="hint-box">Leave a field <b>blank</b> to keep it unchanged.</div>
+        <div class="toast" id="editToast"></div>
+        <div class="field"><label>New Username</label>
+          <input type="text" id="e-user" placeholder="Leave blank to keep current"/></div>
+        <div class="field"><label>New Email</label>
+          <input type="email" id="e-email" placeholder="Leave blank to keep current"/></div>
+        <div class="field"><label>New Password</label>
+          <input type="password" id="e-pass" placeholder="Leave blank to keep current"/></div>
+        <button class="btn" id="saveBtn" onclick="saveProfile()">Save Changes</button>
+      </div>
+    </div>
+
+    <!-- ── DELETE ACCOUNT PAGE ───────────────────────────────── -->
+    <div class="page" id="page-delete">
+      <div class="page-title">
+        <h1>Delete Account</h1>
+        <p>Permanently remove your account and all associated data</p>
+      </div>
+      <div class="danger-zone">
+        <h3>⚠️ Danger Zone</h3>
+        <p>This action is <b style="color:var(--red)">irreversible</b>. Once deleted, your account cannot be recovered. You will be logged out immediately.</p>
+        <div class="toast" id="deleteToast"></div>
+        <label class="confirm-label">Type your username <b id="confirmHint"></b> to confirm:</label>
+        <div class="field" style="margin-bottom:16px">
+          <input type="text" id="confirmInput" placeholder="Enter your username…"/>
+        </div>
+        <button class="btn danger" id="deleteBtn" onclick="deleteAccount()">🗑️ Delete My Account</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="/static/session.js"></script>
+<script>
+const API = "http://127.0.0.1:8000";
+
+/* ── Guard: redirect to login if no valid session ─────────────── */
+let user = Session.guard('user', '/app/user.html');
+if (!user) { /* guard() already redirected */ throw ''; }
+
+/* ── Init sidebar with cookie data immediately ────────────────── */
+document.getElementById('sideAvatar').textContent = (user.username||'U')[0].toUpperCase();
+document.getElementById('sideName').textContent   = user.username;
+
+function toast(id, msg, type) {
+  const t = document.getElementById(id);
+  t.textContent = msg; t.className = `toast ${type} show`;
+  setTimeout(() => t.classList.remove('show'), 4000);
+}
+
+function showPage(name, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  if (el) el.classList.add('active');
+  const titles = { profile: 'My Profile', edit: 'Edit Profile', delete: 'Delete Account' };
+  document.getElementById('topbarTitle').textContent = titles[name] || name;
+  if (name === 'delete') {
+    document.getElementById('confirmHint').textContent = '"' + user.username + '"';
+    document.getElementById('confirmInput').value = '';
+  }
+}
+
+function logout() {
+  Session.clear();
+  window.location.href = '/app/user.html';
+}
+
+/* ── Render profile data ──────────────────────────────────────── */
+function renderProfile(u) {
+  document.getElementById('bigAvatar').textContent  = u.username[0].toUpperCase();
+  document.getElementById('sideAvatar').textContent = u.username[0].toUpperCase();
+  document.getElementById('sideName').textContent   = u.username;
+  document.getElementById('pName').textContent      = u.username;
+  document.getElementById('pEmail').textContent     = u.email;
+  document.getElementById('pId').textContent        = '#' + u.id;
+  document.getElementById('pRole').textContent      = u.role;
+  document.getElementById('pUsername').textContent  = u.username;
+  document.getElementById('pEmailBox').textContent  = u.email;
+  // Update cookie with latest user info
+  Session.updateUser(u);
+  user = u;
+}
+
+/* ── Load own profile from API ────────────────────────────────── */
+async function loadMe() {
+  try {
+    const res  = await fetch(`${API}/me`, { headers: Session.authHeaders() });
+    if (!res.ok) { logout(); return; }
+    const data = await res.json();
+    renderProfile(data);
+  } catch(err) { console.error(err); }
+}
+
+/* ── Save profile update ──────────────────────────────────────── */
+async function saveProfile() {
+  const body = {};
+  const u = document.getElementById('e-user').value.trim();
+  const e = document.getElementById('e-email').value.trim();
+  const p = document.getElementById('e-pass').value.trim();
+  if (u) body.username = u;
+  if (e) body.email    = e;
+  if (p) body.password = p;
+
+  if (!Object.keys(body).length)
+    return toast('editToast', '❌ Fill at least one field to update', 'error');
+
+  const btn = document.getElementById('saveBtn');
+  btn.disabled = true; btn.textContent = 'Saving…';
+  try {
+    const res  = await fetch(`${API}/me`, {
+      method: 'PUT', headers: Session.authHeaders(), body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail);
+
+    renderProfile(data.user);
+    toast('editToast', '✅ Profile updated successfully!', 'success');
+    document.getElementById('e-user').value  = '';
+    document.getElementById('e-email').value = '';
+    document.getElementById('e-pass').value  = '';
+  } catch(err) {
+    toast('editToast', '❌ ' + err.message, 'error');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Save Changes';
+  }
+}
+
+/* ── Delete own account ───────────────────────────────────────── */
+async function deleteAccount() {
+  const typed = document.getElementById('confirmInput').value.trim();
+  if (typed !== user.username)
+    return toast('deleteToast', '❌ Username does not match. Please type it exactly.', 'error');
+
+  const btn = document.getElementById('deleteBtn');
+  btn.disabled = true; btn.textContent = 'Deleting…';
+  try {
+    const res  = await fetch(`${API}/me`, { method: 'DELETE', headers: Session.authHeaders() });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail);
+    toast('deleteToast', '✅ Account deleted. Redirecting…', 'success');
+    setTimeout(() => {
+      Session.clear();
+      window.location.href = '/app/user.html';
+    }, 1800);
+  } catch(err) {
+    toast('deleteToast', '❌ ' + err.message, 'error');
+    btn.disabled = false; btn.textContent = '🗑️ Delete My Account';
+  }
+}
+
+/* ── Initial load ─────────────────────────────────────────────── */
+loadMe();
+</script>
+</body>
+</html>
