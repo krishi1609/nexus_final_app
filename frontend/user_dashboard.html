@@ -201,12 +201,12 @@
   </div>
 </div>
 
-<script src="/static/session.js"></script>
+<script src="./session.js"></script>
 <script>
 const API = "http://127.0.0.1:8000";
 
 /* ── Guard: redirect to login if no valid session ─────────────── */
-let user = Session.guard('user', '/app/user.html');
+let user = Session.guard('user', './user.html');
 if (!user) { /* guard() already redirected */ throw ''; }
 
 /* ── Init sidebar with cookie data immediately ────────────────── */
@@ -234,7 +234,7 @@ function showPage(name, el) {
 
 function logout() {
   Session.clear();
-  window.location.href = '/app/user.html';
+  window.location.href = './user.html';
 }
 
 /* ── Render profile data ──────────────────────────────────────── */
@@ -312,7 +312,7 @@ async function deleteAccount() {
     toast('deleteToast', '✅ Account deleted. Redirecting…', 'success');
     setTimeout(() => {
       Session.clear();
-      window.location.href = '/app/user.html';
+      window.location.href = './user.html';
     }, 1800);
   } catch(err) {
     toast('deleteToast', '❌ ' + err.message, 'error');

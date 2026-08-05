@@ -1,0 +1,37 @@
+[
+  {
+    "id": 1,
+    "username": "admin",
+    "email": "admin@nexus.com",
+    "role": "admin",
+    "password": "240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9"
+  },
+  {
+    "id": 2,
+    "username": "krishi",
+    "email": "shahkrishi140@gmail.com",
+    "role": "admin",
+    "password": "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92"
+  },
+  {
+    "id": 3,
+    "username": "yashvi",
+    "email": "yashvi@gmail.com",
+    "role": "admin",
+    "password": "472bbe83616e93d3c09a79103ae47d8f71e3d35a966d6e8b22f743218d04171d"
+  },
+  {
+    "id": 6,
+    "username": "veepa",
+    "email": "veepa@gmail.com",
+    "role": "user",
+    "password": "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92"
+  },
+  {
+    "id": 7,
+    "username": "vrushansh",
+    "email": "vrushansh@gmail.com",
+    "role": "user",
+    "password": "131bf341c3dab5fa29129cd2ac2524a9ee3a4688b1909601d66470ce3b1884bd"
+  }
+]

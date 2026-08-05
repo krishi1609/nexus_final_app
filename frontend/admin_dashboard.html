@@ -198,7 +198,7 @@
       <!-- Stats -->
       <div class="stats">
         <div class="stat green">
-          <div class="stat-label">Total Users</div>
+          <div class="stat-label">All Accounts</div>
           <div class="stat-value" id="st-total">—</div>
           <span class="stat-icon">👤</span>
         </div>
@@ -289,6 +289,12 @@
         <p>Add a new user to the system</p>
       </div>
       <div class="panel" style="max-width:580px">
+        <div class="hint-box" style="margin-bottom:18px">
+          Current counts:
+          <b>Users</b> <span id="createUserCount">0</span>,
+          <b>Admins</b> <span id="createAdminCount">0</span>,
+          <b>Total</b> <span id="createTotalCount">0</span>
+        </div>
         <div class="toast" id="createToast"></div>
         <div style="display:flex;flex-direction:column;gap:16px">
           <div class="field"><label>Username</label>
@@ -349,7 +355,7 @@
   </div>
 </div>
 
-<script src="/static/session.js"></script>
+<script src="./session.js"></script>
 <script>
 /* ── Config ──────────────────────────────────────────────────── */
 const API = "http://127.0.0.1:8000";
@@ -358,7 +364,7 @@ let chart    = null;
 let allUsers = [];
 
 /* ── Guard: redirect if not admin ─────────────────────────────── */
-const user = Session.guard('admin', '/app/admin.html');
+const user = Session.guard('admin', './admin.html');
 if (!user) { throw ''; }
 
 /* ── Init UI with cookie data ─────────────────────────────────── */
@@ -387,7 +393,7 @@ function showPage(name, el) {
 /* ── Logout ───────────────────────────────────────────────────── */
 function logout() {
   Session.clear();
-  window.location.href = '/app/admin.html';
+  window.location.href = './admin.html';
 }
 
 /* ── Load stats and users ─────────────────────────────────────── */
@@ -405,6 +411,9 @@ async function loadStats() {
     document.getElementById('st-total').textContent  = data.total_users;
     document.getElementById('st-users').textContent  = data.user_count;
     document.getElementById('st-admins').textContent = data.admin_count;
+    document.getElementById('createUserCount').textContent  = data.user_count;
+    document.getElementById('createAdminCount').textContent = data.admin_count;
+    document.getElementById('createTotalCount').textContent = data.total_users;
 
     // Draw/update Chart.js bar chart
     drawChart(data.user_count, data.admin_count);
@@ -531,12 +540,15 @@ async function createUser() {
     const data = await res.json();
     if (!res.ok) throw new Error(data.detail);
 
-    toast('createToast', `✅ User "${data.user.username}" created!`, 'success');
+    const createdRole = (data.user && data.user.role) || role;
+    const createdLabel = createdRole === 'admin' ? 'Admin' : 'User';
+    toast('createToast', `✅ ${createdLabel} "${data.user.username}" created!`, 'success');
     // Clear form
     document.getElementById('c-user').value  = '';
     document.getElementById('c-email').value = '';
     document.getElementById('c-pass').value  = '';
     document.getElementById('c-role').value  = 'user';
+    await loadAll();
   } catch(err) { toast('createToast', '❌ ' + err.message, 'error'); }
 }
 

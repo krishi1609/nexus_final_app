@@ -4,7 +4,7 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Nexus · User Login</title>
-  <script src="/static/session.js"></script>
+  <script src="./session.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet"/>
   <style>
     *{box-sizing:border-box;margin:0;padding:0}
@@ -41,7 +41,7 @@
 </head>
 <body>
 <div class="card">
-  <a href="#" class="back" onclick="Session.clearAndGo('/app/index.html');return false;">← Back</a>
+  <a href="#" class="back" onclick="Session.clearAndGo('./index.html');return false;">← Back</a>
   <div class="logo">NEX<span>US</span></div>
   <div class="sub">User portal — manage your profile</div>
   <span class="role-tag">👤 USER LOGIN</span>
@@ -52,28 +52,28 @@
   <div id="loginSection">
     <form onsubmit="doLogin(event)">
       <div class="field"><label>Username</label>
-        <input type="text" id="l-user" placeholder="Your username" required/></div>
+        <input type="text" id="l-user" placeholder="Your username" autocomplete="username" required/></div>
       <div class="field"><label>Password</label>
-        <input type="password" id="l-pass" placeholder="••••••••" required/></div>
+        <input type="password" id="l-pass" placeholder="••••••••" autocomplete="current-password" required/></div>
       <button class="btn" id="loginBtn">Sign In →</button>
     </form>
     <div class="divider">or</div>
-    <button class="reg-btn" onclick="toggleReg()">Create New Account</button>
+    <button class="reg-btn" type="button" onclick="toggleReg(true)">Create New Account</button>
   </div>
 
   <!-- Register Form -->
   <div id="regSection">
     <form onsubmit="doRegister(event)">
       <div class="field"><label>Username</label>
-        <input type="text" id="r-user" placeholder="Choose a username" required/></div>
+        <input type="text" id="r-user" placeholder="Choose a username" autocomplete="username" required/></div>
       <div class="field"><label>Email</label>
-        <input type="email" id="r-email" placeholder="you@example.com" required/></div>
+        <input type="email" id="r-email" placeholder="you@example.com" autocomplete="email" required/></div>
       <div class="field"><label>Password</label>
-        <input type="password" id="r-pass" placeholder="Min 6 characters" required minlength="6"/></div>
+        <input type="password" id="r-pass" placeholder="Min 6 characters" autocomplete="new-password" required minlength="6"/></div>
       <button class="btn" id="regBtn">Create Account →</button>
     </form>
     <div class="divider">or</div>
-    <button class="reg-btn" onclick="toggleReg()">Back to Login</button>
+    <button class="reg-btn" type="button" onclick="toggleReg(false)">Back to Login</button>
   </div>
 </div>
 
@@ -84,8 +84,8 @@ const API = "http://127.0.0.1:8000";
 const _existing = Session.getUser();
 if (Session.getToken() && _existing) {
   window.location.href = _existing.role === 'admin'
-    ? '/app/admin_dashboard.html'
-    : '/app/user_dashboard.html';
+    ? './admin_dashboard.html'
+    : './user_dashboard.html';
 }
 
 function showToast(msg, type) {
@@ -94,12 +94,17 @@ function showToast(msg, type) {
   setTimeout(()=>t.classList.remove('show'), 4000);
 }
 
-function toggleReg() {
+function toggleReg(showRegister = true) {
   const ls = document.getElementById('loginSection');
   const rs = document.getElementById('regSection');
-  ls.style.display = ls.style.display === 'none' ? 'block' : 'none';
-  rs.style.display = rs.style.display === 'none' ? 'block' : 'none';
+  ls.style.display = showRegister ? 'none' : 'block';
+  rs.style.display = showRegister ? 'block' : 'none';
   document.getElementById('toast').classList.remove('show');
+  if (showRegister) {
+    document.getElementById('r-user').focus();
+  } else {
+    document.getElementById('l-user').focus();
+  }
 }
 
 async function doLogin(e) {
@@ -109,16 +114,18 @@ async function doLogin(e) {
   try {
     const res  = await fetch(`${API}/login`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: document.getElementById('l-user').value, password: document.getElementById('l-pass').value })
+      body: JSON.stringify({
+        username: document.getElementById('l-user').value.trim(),
+        password: document.getElementById('l-pass').value
+      })
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.detail);
-    if (data.user.role === 'admin') {
-      throw new Error('This is the user portal. Please use Admin Login.');
-    }
-    // Save to cookies
+    // Save to cookies, then route by role so admin and user land on the right side.
     Session.save(data.token, data.user);
-    window.location.href = '/app/user_dashboard.html';
+    window.location.href = data.user.role === 'admin'
+      ? './admin_dashboard.html'
+      : './user_dashboard.html';
   } catch(err) {
     showToast('❌ ' + err.message, 'error');
     btn.disabled = false; btn.textContent = 'Sign In →';
@@ -132,18 +139,28 @@ async function doRegister(e) {
   try {
     const res  = await fetch(`${API}/register`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: document.getElementById('r-user').value, email: document.getElementById('r-email').value, password: document.getElementById('r-pass').value, role: 'user' })
+      body: JSON.stringify({
+        username: document.getElementById('r-user').value.trim(),
+        email: document.getElementById('r-email').value.trim(),
+        password: document.getElementById('r-pass').value,
+        role: 'user'
+      })
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.detail);
     // Save to cookies
     Session.save(data.token, data.user);
     showToast('✅ Account created! Redirecting…', 'success');
-    setTimeout(() => window.location.href = '/app/user_dashboard.html', 1200);
+    setTimeout(() => window.location.href = './user_dashboard.html', 1200);
   } catch(err) {
     showToast('❌ ' + err.message, 'error');
     btn.disabled = false; btn.textContent = 'Create Account →';
   }
+}
+
+const openRegister = location.hash === '#register' || new URLSearchParams(location.search).get('register') === '1';
+if (openRegister) {
+  toggleReg(true);
 }
 </script>
 </body>

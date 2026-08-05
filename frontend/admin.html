@@ -4,7 +4,7 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Nexus · Admin Login</title>
-  <script src="/static/session.js"></script>
+  <script src="./session.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet"/>
   <style>
     *{box-sizing:border-box;margin:0;padding:0}
@@ -35,7 +35,7 @@
 </head>
 <body>
 <div class="card">
-  <a href="#" class="back" onclick="Session.clearAndGo('/app/index.html');return false;">← Back</a>
+  <a href="#" class="back" onclick="Session.clearAndGo('./index.html');return false;">← Back</a>
   <div class="logo">NEX<span>US</span></div>
   <div class="sub">Admin portal — full system access</div>
   <span class="role-tag">⚡ ADMIN LOGIN</span>
@@ -60,8 +60,11 @@
 const API = "http://127.0.0.1:8000";
 
 // If already logged in as admin, go straight to dashboard
-if (Session.getToken() && Session.getUser()?.role === 'admin') {
-  window.location.href = '/app/admin_dashboard.html';
+const existing = Session.getUser();
+if (Session.getToken() && existing) {
+  window.location.href = existing.role === 'admin'
+    ? './admin_dashboard.html'
+    : './user_dashboard.html';
 }
 
 function showError(msg) {
@@ -78,7 +81,7 @@ async function doLogin(e) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        username: document.getElementById('username').value,
+        username: document.getElementById('username').value.trim(),
         password: document.getElementById('password').value
       })
     });
@@ -92,7 +95,7 @@ async function doLogin(e) {
     // Save to cookies (persists across pages & browser restart)
     Session.save(data.token, data.user);
 
-    window.location.href = '/app/admin_dashboard.html';
+    window.location.href = './admin_dashboard.html';
   } catch(err) {
     showError('❌ ' + err.message);
     btn.disabled = false; btn.textContent = 'Sign In as Admin →';

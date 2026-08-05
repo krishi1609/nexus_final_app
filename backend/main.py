@@ -1,6 +1,6 @@
 # main.py
 # Main FastAPI application — all routes defined here
-# Run: uvicorn main:app --reload
+# Run: python main.py   (or)   uvicorn main:app --reload
 
 from fastapi import FastAPI, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
@@ -19,14 +19,6 @@ from auth import (
     get_current_user, require_admin
 )
 
-
-from fastapi import FastAPI
-from database import init_db
-
-app = FastAPI()
-
-# ✅ VERY IMPORTANT
-init_db()
 # ── App Setup ─────────────────────────────────────────────────────────────────
 app = FastAPI(
     title="Nexus API",
@@ -41,6 +33,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# ✅ VERY IMPORTANT — initialize DB + create default admin (runs once, on startup)
 init_db()
 
 # ── Serve Frontend Static Files ───────────────────────────────────────────────
@@ -80,11 +73,14 @@ def login(req: LoginRequest):
     conn = get_db()
     cur  = conn.cursor()
     try:
-        cur.execute("SELECT * FROM users WHERE username = %s", (req.username,))
+        username = req.username.strip()
+        cur.execute("SELECT * FROM users WHERE username = %s", (username,))
         user = cur.fetchone()
 
-        if not user or not verify_password(req.password, user["password"]):
+        if not user:
             raise HTTPException(status_code=401, detail="Invalid username or password")
+        if not verify_password(req.password, user["password"]):
+            raise HTTPException(status_code=401, detail="Invalid password for this username")
 
         token = create_token(user["id"], user["username"], user["role"])
         return {
@@ -200,13 +196,15 @@ def delete_me(current = Depends(get_current_user)):
 def admin_stats(admin = Depends(require_admin)):
     conn = get_db()
     cur  = conn.cursor()
+    cur.execute("SELECT COUNT(*) AS cnt FROM users")
+    total = cur.fetchone()["cnt"]
     cur.execute("SELECT COUNT(*) AS cnt FROM users WHERE role = 'admin'")
     admins = cur.fetchone()["cnt"]
     cur.execute("SELECT COUNT(*) AS cnt FROM users WHERE role = 'user'")
     users  = cur.fetchone()["cnt"]
     cur.close()
     conn.close()
-    return {"total_users": users, "admin_count": admins, "user_count": users}
+    return {"total_users": total, "admin_count": admins, "user_count": users}
 
 @app.get("/admin/users", summary="Get all users")
 def admin_get_all_users(admin = Depends(require_admin)):
@@ -270,8 +268,9 @@ def admin_create_user(req: UserCreate, admin = Depends(require_admin)):
         )
         user = cur.fetchone()
         conn.commit()
+        role_label = "Admin" if user["role"] == "admin" else "User"
         return {
-            "message": f"User '{req.username}' created successfully",
+            "message": f"{role_label} '{req.username}' created successfully",
             "user": {"id": user["id"], "username": user["username"], "email": user["email"], "role": user["role"]}
         }
     except psycopg2.errors.UniqueViolation:
@@ -343,3 +342,12 @@ def admin_delete_user(user_id: int, admin = Depends(require_admin)):
     cur.close()
     conn.close()
     return {"message": f"User #{user_id} deleted successfully"}
+
+# ══════════════════════════════════════════════════════════════════════════════
+#  START SERVER — this is what was missing before.
+#  Running "python main.py" now actually starts Uvicorn on port 8000.
+# ══════════════════════════════════════════════════════════════════════════════
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)

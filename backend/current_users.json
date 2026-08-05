@@ -1,0 +1,32 @@
+[
+  {
+    "id": 1,
+    "username": "admin",
+    "email": "admin@nexus.com",
+    "role": "admin"
+  },
+  {
+    "id": 2,
+    "username": "krishi",
+    "email": "shahkrishi140@gmail.com",
+    "role": "admin"
+  },
+  {
+    "id": 3,
+    "username": "yashvi",
+    "email": "yashvi@gmail.com",
+    "role": "admin"
+  },
+  {
+    "id": 6,
+    "username": "veepa",
+    "email": "veepa@gmail.com",
+    "role": "user"
+  },
+  {
+    "id": 7,
+    "username": "vrushansh",
+    "email": "vrushansh@gmail.com",
+    "role": "user"
+  }
+]
